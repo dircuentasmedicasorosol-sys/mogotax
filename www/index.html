@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>OROSOL · Inspección GT-FT-01</title>
+<link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="vendor/fonts/inter.css">
+<script src="vendor/js/tailwind.js"></script>
+<script src="vendor/js/jspdf.umd.min.js"></script>
+<script src="vendor/js/pdf-lib.min.js"></script>
+<script src="assets/logo-data.js"></script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .cal-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 27px; height: 25px; padding: 0 6px; border-radius: 8px;
+    border: 1px solid #cbd5e1; background: #fff; color: #475569;
+    font-size: 10px; font-weight: 700; transition: all .12s ease;
+  }
+  input:checked + .cal-B  { background: #059669; border-color: #059669; color: #fff; }
+  input:checked + .cal-R  { background: #d97706; border-color: #d97706; color: #fff; }
+  input:checked + .cal-D  { background: #e11d48; border-color: #e11d48; color: #fff; }
+  input:checked + .cal-F  { background: #334155; border-color: #334155; color: #fff; }
+  input:checked + .cal-NA { background: #0284c7; border-color: #0284c7; color: #fff; }
+  .sig-canvas { touch-action: none; display: block; width: 100%; height: 150px; background: #fff; border-radius: 12px; }
+  .paso-chip { flex: 0 0 auto; border-radius: 999px; padding: 4px 10px; font-size: 9.5px; font-weight: 700; color: #94a3b8; background: #fff; border: 1px solid #e2e8f0; }
+  .paso-chip.paso-activo { background: #0f172a; border-color: #0f172a; color: #fff; }
+  .no-scroll { scrollbar-width: none; }
+  .no-scroll::-webkit-scrollbar { display: none; }
+  textarea { resize: vertical; }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased">
+
+<header id="appHeader" class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+  <div class="mx-auto flex h-14 max-w-xl items-center justify-between px-4">
+    <div class="flex items-center gap-2">
+      <img src="assets/logo-orosol.png" alt="OROSOL" class="h-8 w-auto rounded bg-white p-0.5">
+      <div class="leading-tight">
+        <p class="text-[11px] font-extrabold tracking-wide text-slate-900">INSPECCIÓN DE VEHÍCULO</p>
+        <p class="text-[9px] font-semibold text-slate-500">GT-FT-01 · Versión 03</p>
+      </div>
+    </div>
+    <span id="pasoIndicador" class="rounded-full bg-slate-100 px-2.5 py-1 text-[9.5px] font-bold text-slate-600">Inicio</span>
+  </div>
+</header>
+
+<img id="logoPdf" src="assets/logo-orosol.png" alt="" style="display:none">
+
+<main class="mx-auto max-w-xl">
+
+  <!-- INICIO -->
+  <section id="pantallaInicio" class="p-4">
+    <div class="mt-5 rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+      <img src="assets/logo-orosol.png" alt="OROSOL TRANSPORTES S.A.S" class="mx-auto w-56 max-w-full">
+      <p class="mt-5 text-[9.5px] font-extrabold tracking-[0.22em] text-sky-600">DIRECCIÓN TRANSPORTES</p>
+      <h1 class="mt-1 text-xl font-extrabold leading-tight text-slate-900">Inspección de Vehículos</h1>
+      <p class="mt-1.5 text-[10.5px] font-semibold text-slate-500">Formato GT-FT-01 · Versión 03 · 3 páginas</p>
+    </div>
+    <button onclick="iniciarInspeccion()" class="mt-4 w-full rounded-2xl bg-slate-900 py-3.5 text-[13px] font-bold text-white shadow-lg shadow-slate-900/20 active:scale-[.99]">
+      <i class="fa-solid fa-clipboard-check mr-1.5"></i> INICIAR INSPECCIÓN
+    </button>
+    <button onclick="mostrarPantalla('historial')" class="mt-2 w-full rounded-2xl border border-slate-300 bg-white py-3.5 text-[13px] font-bold text-slate-700 active:scale-[.99]">
+      <i class="fa-solid fa-clock-rotate-left mr-1.5"></i> VER HISTORIAL
+    </button>
+    <p class="mt-5 text-center text-[9px] leading-relaxed text-slate-400">OROSOL TRANSPORTES S.A.S.<br>Inspección física y operativa de vehículos · Uso interno<br>© 2026 Todos los derechos reservados · v2.0.1</p>
+  </section>
+
+  <!-- HISTORIAL -->
+  <section id="pantallaHistorial" class="hidden p-4">
+    <div class="flex items-center justify-between">
+      <button onclick="mostrarPantalla('inicio')" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-[10.5px] font-bold text-slate-600">
+        <i class="fa-solid fa-arrow-left mr-1"></i> Inicio
+      </button>
+      <h2 class="text-sm font-extrabold">Historial de inspecciones</h2>
+      <span class="w-14"></span>
+    </div>
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <button id="btnUnirHistorial" onclick="unirPdfsHistorial()" class="rounded-xl bg-slate-900 py-2.5 text-[10.5px] font-bold text-white">
+        <i class="fa-solid fa-file-pdf mr-1"></i> Unir PDFs
+      </button>
+      <button id="btnBorrarHistorial" onclick="borrarHistorial()" class="rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-[10.5px] font-bold text-rose-600">
+        <i class="fa-solid fa-trash-can mr-1"></i> Borrar todo
+      </button>
+    </div>
+    <div id="listaHistorial" class="mt-3 space-y-2.5"></div>
+  </section>
+
+  <!-- WIZARD -->
+  <section id="wizard" class="hidden pb-24">
+    <div class="sticky top-14 z-20 bg-slate-100/95 px-4 pb-2 pt-2 backdrop-blur">
+      <div class="no-scroll flex items-center gap-1.5 overflow-x-auto">
+        <span class="paso-chip" data-paso="1">1 · Datos</span>
+        <span class="paso-chip" data-paso="2">2 · Checklist</span>
+        <span class="paso-chip" data-paso="3">3 · Fotos y dictamen</span>
+        <span class="paso-chip" data-paso="4">4 · Firmas</span>
+      </div>
+    </div>
+
+    <!-- PASO 1 -->
+    <div id="step1" class="hidden space-y-3 p-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <h2 class="text-[13px] font-extrabold">1. Datos generales del vehículo y responsable</h2>
+        <p class="mt-0.5 text-[10px] text-slate-500">Complete la información tal como figura en los documentos del vehículo.</p>
+
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Fecha inspección</label>
+            <input id="in_fecha" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Hora</label>
+            <input id="in_hora" type="time" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div class="col-span-2">
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Lugar</label>
+            <input id="in_lugar" type="text" placeholder="Ciudad / sede / dirección" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div class="col-span-2">
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Operador</label>
+            <input id="in_operador" type="text" placeholder="Nombre completo del conductor" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Cédula / licencia</label>
+            <input id="in_cedula" type="text" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Propietario</label>
+            <input id="in_propietario" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div class="col-span-2">
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Afiliado a</label>
+            <input id="in_afiliado" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Placa</label>
+            <input id="in_placa" type="text" maxlength="8" placeholder="ABC123" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] font-bold uppercase tracking-wide outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">N° interno / móvil</label>
+            <input id="in_interno" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Modelo</label>
+            <input id="in_modelo" type="text" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Marca</label>
+            <input id="in_marca" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Línea</label>
+            <input id="in_linea" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Color</label>
+            <input id="in_color" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Clase vehículo</label>
+            <input id="in_clase" list="listaClase" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+            <datalist id="listaClase">
+              <option value="AUTOMÓVIL"></option><option value="CAMIONETA"></option><option value="CAMPERO"></option>
+              <option value="MICROBÚS"></option><option value="BUSETA"></option><option value="BUS"></option>
+              <option value="CAMIÓN"></option><option value="MOTOCICLETA"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Tipo de servicio</label>
+            <input id="in_servicio" list="listaServicio" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+            <datalist id="listaServicio">
+              <option value="PARTICULAR"></option><option value="PÚBLICO"></option><option value="ESPECIAL"></option>
+              <option value="ESCOLAR"></option><option value="TURISMO"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Cilindraje</label>
+            <input id="in_cilindraje" type="text" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Capacidad pasajeros</label>
+            <input id="in_capacidad" type="text" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Combustible</label>
+            <input id="in_combustible" list="listaCombustible" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+            <datalist id="listaCombustible">
+              <option value="GASOLINA"></option><option value="DIÉSEL"></option><option value="GAS"></option>
+              <option value="ELÉCTRICO"></option><option value="HÍBRIDO"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Kilometraje</label>
+            <input id="in_km" type="text" inputmode="numeric" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          </div>
+        </div>
+      </div>
+      <button onclick="irPaso(2)" class="w-full rounded-2xl bg-slate-900 py-3.5 text-[13px] font-bold text-white active:scale-[.99]">
+        Continuar al checklist <i class="fa-solid fa-arrow-right ml-1"></i>
+      </button>
+    </div>
+
+    <!-- PASO 2 -->
+    <div id="step2" class="hidden p-4">
+      <div class="rounded-2xl border border-sky-100 bg-sky-50 p-3">
+        <p class="text-[10px] font-extrabold text-sky-900">2. CALIFICACIÓN POR ÍTEM (Marque una opción)</p>
+        <p class="mt-1 text-[10px] leading-relaxed text-sky-900/80">
+          <b>B</b> = Bueno / Cumple · <b>R</b> = Regular (desgaste o rayón leve, no compromete la seguridad) ·
+          <b>D</b> = Deficiente / Mal estado / Roto · <b>F</b> = Faltante · <b>N/A</b> = No aplica.
+          Registre la observación cuando el ítem lo requiera.
+        </p>
+      </div>
+
+      <div class="no-scroll mt-3 flex gap-1.5 overflow-x-auto pb-1">
+        <button onclick="saltarSeccion('A')" class="paso-chip">A</button>
+        <button onclick="saltarSeccion('B')" class="paso-chip">B</button>
+        <button onclick="saltarSeccion('C')" class="paso-chip">C</button>
+        <button onclick="saltarSeccion('D')" class="paso-chip">D</button>
+        <button onclick="saltarSeccion('E')" class="paso-chip">E</button>
+        <button onclick="saltarSeccion('F')" class="paso-chip">F</button>
+        <button onclick="saltarSeccion('G')" class="paso-chip">G</button>
+        <button onclick="saltarSeccion('H')" class="paso-chip">H</button>
+        <button onclick="saltarSeccion('I')" class="paso-chip">I</button>
+        <button onclick="saltarSeccion('J')" class="paso-chip">J</button>
+      </div>
+
+      <p id="contadorGeneral" class="mt-1 text-[10px] font-semibold text-slate-500">0/92 ítems calificados</p>
+      <div id="sectionsContainer" class="mt-2 space-y-3"></div>
+
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button onclick="irPaso(1)" class="rounded-xl border border-slate-300 bg-white py-3 text-[12px] font-bold text-slate-600">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Anterior
+        </button>
+        <button onclick="irPaso(3)" class="rounded-xl bg-slate-900 py-3 text-[12px] font-bold text-white">
+          Continuar <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- PASO 3 -->
+    <div id="step3" class="hidden space-y-4 p-4">
+      <div>
+        <h2 class="text-[13px] font-extrabold">3. Registro fotográfico</h2>
+        <p class="text-[10px] text-slate-500">Ocho tomas de referencia. La foto es opcional, pero recomendada.</p>
+        <div id="zonasFotos" class="mt-2 grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <h2 class="text-[13px] font-extrabold">4. Observaciones generales</h2>
+        <textarea id="txtObservaciones" rows="3" placeholder="Observaciones generales de la inspección…" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500"></textarea>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-[13px] font-extrabold">5. Compromisos de mejora</h2>
+            <p class="text-[10px] text-slate-500">Plazo de corrección para ítems R, D o F.</p>
+          </div>
+          <button onclick="autocompletarCompromisos()" class="shrink-0 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-[9px] font-bold text-sky-700">
+            Autocompletar
+          </button>
+        </div>
+        <textarea id="txtCompromisos" rows="4" placeholder="Compromiso / plazo de corrección…" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500"></textarea>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <h2 class="text-[13px] font-extrabold">Dictamen final de operatividad</h2>
+        <div class="mt-2 space-y-2">
+          <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50">
+            <input type="radio" name="dictamen" value="APTO" class="mt-0.5 accent-emerald-600">
+            <span><span class="block text-[12px] font-bold text-slate-800">APTO</span><span class="block text-[10px] text-slate-500">Opera sin restricción.</span></span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+            <input type="radio" name="dictamen" value="APTO CON OBSERVACIONES" class="mt-0.5 accent-amber-600">
+            <span><span class="block text-[12px] font-bold text-slate-800">APTO CON OBSERVACIONES</span><span class="block text-[10px] text-slate-500">Ver compromiso (Sección 5).</span></span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50">
+            <input type="radio" name="dictamen" value="NO APTO" class="mt-0.5 accent-rose-600">
+            <span><span class="block text-[12px] font-bold text-slate-800">NO APTO</span><span class="block text-[10px] text-slate-500">Inmovilizado / no sale a ruta.</span></span>
+          </label>
+        </div>
+        <p class="mt-4 text-[11px] font-semibold text-slate-700">Acepto y conozco el resultado y compromisos de esta inspección:</p>
+        <div class="mt-1.5 flex gap-4">
+          <label class="flex items-center gap-1.5 text-[12px] font-semibold"><input type="radio" name="acepta" value="SI" class="accent-slate-900"> SÍ</label>
+          <label class="flex items-center gap-1.5 text-[12px] font-semibold"><input type="radio" name="acepta" value="NO" class="accent-slate-900"> NO</label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="irPaso(2)" class="rounded-xl border border-slate-300 bg-white py-3 text-[12px] font-bold text-slate-600">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Anterior
+        </button>
+        <button onclick="irPaso(4)" class="rounded-xl bg-slate-900 py-3 text-[12px] font-bold text-white">
+          Continuar <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- PASO 4 -->
+    <div id="step4" class="hidden space-y-4 p-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <h2 class="text-[13px] font-extrabold">Firma de quien inspecciona</h2>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <input id="sig_ins_nombre" type="text" placeholder="Nombre completo" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          <input id="sig_ins_cargo" type="text" placeholder="Cargo / cédula" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+        </div>
+        <div class="mt-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-1">
+          <canvas id="canvasInspector" class="sig-canvas"></canvas>
+        </div>
+        <button onclick="limpiarFirma('ins')" class="mt-2 text-[10px] font-bold text-rose-600"><i class="fa-solid fa-eraser mr-1"></i>Limpiar firma</button>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <h2 class="text-[13px] font-extrabold">Firma de quien recibe la inspección</h2>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <input id="sig_rec_nombre" type="text" placeholder="Nombre completo" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          <input id="sig_rec_cargo" type="text" placeholder="Cargo / cédula" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+        </div>
+        <div class="mt-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-1">
+          <canvas id="canvasRecibe" class="sig-canvas"></canvas>
+        </div>
+        <button onclick="limpiarFirma('rec')" class="mt-2 text-[10px] font-bold text-rose-600"><i class="fa-solid fa-eraser mr-1"></i>Limpiar firma</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="irPaso(3)" class="rounded-xl border border-slate-300 bg-white py-3 text-[12px] font-bold text-slate-600">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Anterior
+        </button>
+        <button onclick="generarPDF()" class="rounded-xl bg-emerald-600 py-3 text-[12px] font-bold text-white shadow-lg shadow-emerald-600/20">
+          <i class="fa-solid fa-file-pdf mr-1"></i> Generar Inspección
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- VISOR PDF -->
+<div id="pdfModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 p-3">
+  <div class="mx-auto flex h-full max-w-xl flex-col rounded-2xl bg-white p-2">
+    <div class="flex items-center justify-between px-2 py-1.5">
+      <p class="text-[11px] font-bold text-slate-600">Vista previa del PDF</p>
+      <button onclick="cerrarPdfModal()" class="rounded-lg bg-slate-100 px-3 py-1.5 text-[10px] font-bold text-slate-600">Cerrar</button>
+    </div>
+    <iframe id="pdfViewer" class="w-full flex-1 rounded-xl border border-slate-200" title="PDF"></iframe>
+  </div>
+</div>
+
+<!-- POST PDF -->
+<div id="modalPostPdf" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 p-5">
+  <div class="w-full max-w-sm rounded-3xl bg-white p-5">
+    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+      <i class="fa-solid fa-file-circle-check text-2xl"></i>
+    </div>
+    <h3 class="mt-3 text-center text-lg font-extrabold">PDF generado</h3>
+    <p id="textoPostPdf" class="mt-1 text-center text-[11px] leading-relaxed text-slate-500"></p>
+    <button onclick="nuevaInspeccion()" class="mt-4 w-full rounded-xl bg-slate-900 py-3 text-[12px] font-bold text-white">Nueva inspección</button>
+    <button onclick="volverInicioDesdeModal()" class="mt-2 w-full rounded-xl border border-slate-300 py-3 text-[12px] font-bold text-slate-600">Ir al inicio</button>
+  </div>
+</div>
+
+<script>
+/* ================= DATOS DEL FORMATO GT-FT-01 ================= */
+const SECCIONES = [
+  { codigo: 'A', titulo: 'A. CONTROL OPERATIVO EN RUTA, SEGURIDAD VIAL (PESV) Y PRESENTACIÓN DEL OPERADOR', items: [
+    'Conductor reportado y autorizado en la empresa para la ruta verificada',
+    'Aptitud física y descanso del conductor (sin signos de fatiga, somnolencia o malestar)',
+    'Usuarios permitidos y respeto del cupo máximo autorizado en licencia',
+    'Cumplimiento del recorrido y horarios de la ruta asignada',
+    'Uniforme del operador: camisa y logos institucionales de la empresa',
+    'Presentación personal e higiene del operador'
+  ]},
+  { codigo: 'B', titulo: 'B. VERIFICACIÓN DE DOCUMENTACIÓN LEGAL Y OPERATIVA (VIGENCIA Y PORTABILIDAD)', items: [
+    'Tarjeta de propiedad',
+    'Seguro Obligatorio de Accidentes de Tránsito (SOAT)',
+    'Certificado de Revisión Técnico-Mecánica y de Emisiones Contaminantes',
+    'Tarjeta de operación vigente',
+    'Pólizas de Responsabilidad Civil Contractual (RCC) y Extracontractual (RCE)',
+    'Póliza todo riesgo vigente',
+    'Extracto de contrato (FUEC) diligenciado y vigente',
+    'Revisión preventiva bimensual vigente',
+    'Documento de identidad y licencia de conducción vigente acorde a la categoría',
+    'Planilla / comprobante de pago de seguridad social del conductor'
+  ]},
+  { codigo: 'C', titulo: 'C. COMBUSTIBLE E HIGIENE GENERAL', items: [
+    'Nivel de combustible (Indicar en observaciones: Alto / Medio / Bajo)',
+    'Aseo exterior y lavado de carrocería',
+    'Aseo, limpieza y ambiente interior de cabina'
+  ]},
+  { codigo: 'D', titulo: 'D. SISTEMA DE LUCES Y SEÑALIZACIÓN LUMINOSA', items: [
+    'Luces bajas (medias)',
+    'Luces altas (plenas)',
+    'Luces traseras (cocuyos / posición)',
+    'Luces de freno (stop) y tercer stop',
+    'Luces de reversa y alarma sonora de retroceso',
+    'Luces estacionarias (parqueo)',
+    'Direccionales derechas (delanteras, laterales y traseras)',
+    'Direccionales izquierdas (delanteras, laterales y traseras)'
+  ]},
+  { codigo: 'E', titulo: 'E. TABLERO DE CONTROL, INSTRUMENTOS Y MANDOS', items: [
+    'Pito / bocina',
+    'Alarma de seguridad',
+    'Palanca de direccionales y cambio de luces',
+    'Palanca y funcionamiento de limpiabrisas y plumillas',
+    'Tacómetro de velocidad (velocímetro)',
+    'Tacómetro de revoluciones (RPM)',
+    'Medidor / indicador de nivel de combustible',
+    'Medidor / indicador de temperatura del motor',
+    'Testigos luminosos de alerta en tablero (frenos, ABS, aceite, batería, motor)',
+    'Dispositivo control de velocidad (luminoso / sonoro)',
+    'Tensión y funcionamiento del freno de mano / estacionamiento',
+    'Pedales de piso (acelerador, freno y embrague con antideslizante)'
+  ]},
+  { codigo: 'F', titulo: 'F. MOTOR, NIVELES, MECÁNICA, SUSPENSIÓN Y CONTROL DE FUGAS', items: [
+    'Nivel de aceite de motor (Indicar Alto / Medio / Bajo) y tapa del compartimiento de aceite',
+    'Nivel de líquido de frenos y tapa de depósito (Alto / Medio / Bajo)',
+    'Nivel de líquido refrigerante y tapa de radiador / depósito de agua (Alto / Medio / Bajo)',
+    'Nivel de aceite de transmisión y dirección hidráulica (Alto / Medio / Bajo)',
+    'Estado de mangueras y correas del motor',
+    'Sistema de exosto / escape (sin roturas ni emisiones anormales)',
+    'Batería (bornes, sujeción y carga)',
+    'Filtro de aire',
+    'Funcionamiento efectivo del sistema de frenos (respuesta de pedal y frenado)',
+    'Estado general de suspensión, amortiguadores y dirección (sin ruidos ni juego)',
+    'Ausencia de fugas de aceite de motor o transmisión',
+    'Ausencia de fugas de líquido de frenos en llantas / ruedas'
+  ]},
+  { codigo: 'G', titulo: 'G. EXTERIOR, CARROCERÍA, LLANTAS E IDENTIFICACIÓN', items: [
+    'Placas de registro (delantera, trasera y laterales legibles)',
+    'Panorámico delantero (sin fisuras que obstruyan visibilidad)',
+    'Panorámico trasero y ventanas laterales (mecanismos de apertura)',
+    'Bómper delantero y bómper trasero',
+    'Tapa de tanque de combustible',
+    'Estado general de latonería y pintura',
+    'Guardapolvos / baberos',
+    'Puertas, cerraduras y manijas exteriores (delanteras, traseras y baúl)',
+    'Espejos retrovisores laterales (derecho e izquierdo)',
+    'Emblemas de marca, logos transportadora, avisos',
+    'Llantas: profundidad de labrado reglamentaria, presión, sin cortes ni regrabado ilegal',
+    'Estado de rines, pernos completos y copas'
+  ]},
+  { codigo: 'H', titulo: 'H. INTERIOR, CABINA, ACCESIBILIDAD Y SEGURIDAD PASIVA', items: [
+    'Llanta de repuesto (labrado reglamentario y presión adecuada)',
+    'Manijas interiores de puertas, seguros y elevavidrios',
+    'Tapicería, cojinería, anclaje de sillas y apoyacabezas en todos los puestos',
+    'Piso, peldaños de acceso y tapetes antideslizantes (embarque seguro)',
+    'Sistema de aire acondicionado y ventilación',
+    'Espejo retrovisor interior',
+    'Cinturones de seguridad delanteros (retracción y anclaje)',
+    'Cinturones de seguridad traseros en todos los puestos habilitados',
+    'Sujeción segura de ayudas técnicas / equipos (usuarios de salud o movilidad reducida)',
+    'Luz interior / cabina',
+    'Encendedor / toma auxiliar 12V',
+    'Avisos internos de seguridad (abrocharse el cinturón y prohibido fumar)'
+  ]},
+  { codigo: 'I', titulo: 'I. EQUIPO DE PREVENCIÓN Y SEGURIDAD', items: [
+    'Gato hidráulico o mecánico con capacidad para elevar el vehículo',
+    'Cruceta o llave de pernos acorde a las tuercas del vehículo',
+    'Botiquín de primeros auxilios dotado con insumos básicos vigentes (Relacionar en observaciones los elementos que contiene)',
+    'Extintor cargado, manómetro en verde, precinto y vigente (Indicar fecha de vencimiento en observaciones)',
+    'Dos (2) señales de carretera en forma de triángulo / conos reflectivos',
+    'Lámparas de luz de emergencia / señalización luminosa',
+    'Dos (2) tacos de bloqueo para las llantas',
+    'Linterna funcional con baterías',
+    'Paleta de señalización PARE / SIGA',
+    'Chaleco reflectivo de alta visibilidad'
+  ]},
+  { codigo: 'J', titulo: 'J. CAJA DE HERRAMIENTAS BÁSICA', items: [
+    'Destornilladores (pala y estrella)',
+    'Alicate',
+    'Hombresolo',
+    'Llaves de expansión',
+    'Juego de llaves fijas / mixtas (10, 11, 12, 13, 14 mm)',
+    'Orden, aseo y estuche contenedor de herramientas',
+    'Otros elementos adicionales verificados (Especificar en observaciones. SÍ / NO)'
+  ]}
+];
+
+const ZONAS = [
+  { titulo: 'FRONTAL DEL VEHÍCULO' },
+  { titulo: 'TRASERA DEL VEHÍCULO' },
+  { titulo: 'LATERAL DERECHO DEL VEHÍCULO' },
+  { titulo: 'LATERAL IZQUIERDO DEL VEHÍCULO' },
+  { titulo: 'PARTE SUPERIOR / PARRILLA' },
+  { titulo: 'SISTEMA MECÁNICO / MOTOR' },
+  { titulo: 'INTERNO DE CABINA' },
+  { titulo: 'INTERNO DEL COMPARTIMIENTO DE CARGA' }
+];
+
+const OPCIONES = ['B', 'R', 'D', 'F', 'NA'];
+const TOTAL_ITEMS = SECCIONES.reduce((a, s) => a + s.items.length, 0);
+const HIST_KEY = 'oros_gtft01_historial_v1';
+const DB_NAME = 'oros_gtft01_pdf';
+
+let pasoActual = 0;
+let fotos = {};
+let firmas = { ins: { ctx: null, w: 0, h: 0, empty: true }, rec: { ctx: null, w: 0, h: 0, empty: true } };
+let firmasListas = false;
+let ultimoPdfUrl = '';
+
+/* ================= UTILIDADES ================= */
+function $(id) { return document.getElementById(id); }
+function esNativo() { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
+function val(id) { const el = $(id); return el ? String(el.value || '').trim() : ''; }
+function escapeHtml(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function dosDigitos(n) { return String(n).padStart(2, '0'); }
+function fmtFecha(iso) {
+  if (!iso) return '';
+  const p = String(iso).split('-');
+  if (p.length !== 3) return iso;
+  return `${p[2]}/${p[1]}/${p[0]}`;
+}
+function nombreArchivo(d) {
+  const placa = (d.placa || 'SIN-PLACA').replace(/[^\w\-]+/g, '_');
+  const fecha = (d.fecha || '').replace(/-/g, '');
+  return `Inspeccion GT-FT-01 (${placa})${fecha ? ' ' + fecha : ''}.pdf`;
+}
+function blobABase64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1]);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+function descargarBlob(blob, nombre) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ================= RENDER DEL CHECKLIST ================= */
+const PILL_CLASS = { B: 'cal-B', R: 'cal-R', D: 'cal-D', F: 'cal-F', NA: 'cal-NA' };
+const PILL_TXT = { B: 'B', R: 'R', D: 'D', F: 'F', NA: 'N/A' };
+
+function renderChecklist() {
+  const cont = $('sectionsContainer');
+  cont.innerHTML = SECCIONES.map(sec => {
+    const filas = sec.items.map((texto, i) => {
+      const code = `${sec.codigo}.${i + 1}`;
+      const pills = OPCIONES.map(op => `
+        <label class="cursor-pointer">
+          <input type="radio" name="cal_${code}" value="${op}" class="cal-input hidden">
+          <span class="cal-pill ${PILL_CLASS[op]}">${PILL_TXT[op]}</span>
+        </label>`).join('');
+      return `
+        <div class="item-row border-t border-slate-100 px-3 py-2.5">
+          <div class="flex items-start gap-2">
+            <span class="mt-0.5 inline-flex min-w-[32px] justify-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">${code}</span>
+            <p class="flex-1 text-[11.5px] leading-snug text-slate-700">${escapeHtml(texto)}</p>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-1.5 pl-[40px]">
+            ${pills}
+            <input id="obs_${code}" type="text" maxlength="80" placeholder="Observación" class="obs-input h-8 min-w-[120px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-[10.5px] outline-none focus:border-sky-400 focus:bg-white">
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <section id="sec_${sec.codigo}" class="scroll-mt-28 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <header class="flex items-center justify-between gap-2 bg-slate-900 px-3 py-2.5">
+          <h3 class="text-[10.5px] font-bold leading-snug text-white">${escapeHtml(sec.titulo)}</h3>
+          <span id="cnt_${sec.codigo}" class="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-sky-200">0/${sec.items.length}</span>
+        </header>
+        ${filas}
+      </section>`;
+  }).join('');
+
+  cont.addEventListener('change', e => {
+    if (e.target && e.target.classList && e.target.classList.contains('cal-input')) actualizarContadores();
+  });
+  actualizarContadores();
+}
+
+function actualizarContadores() {
+  let hechos = 0;
+  SECCIONES.forEach(sec => {
+    let c = 0;
+    sec.items.forEach((_, i) => {
+      const code = `${sec.codigo}.${i + 1}`;
+      if (document.querySelector(`input[name="cal_${code}"]:checked`)) c++;
+    });
+    hechos += c;
+    const el = $('cnt_' + sec.codigo);
+    if (el) el.textContent = `${c}/${sec.items.length}`;
+  });
+  $('contadorGeneral').textContent = `${hechos}/${TOTAL_ITEMS} ítems calificados`;
+}
+
+function saltarSeccion(codigo) {
+  const el = $('sec_' + codigo);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function cantidadCalificados() {
+  return document.querySelectorAll('.cal-input:checked').length;
+}
+
+function listarHallazgos() {
+  const out = [];
+  SECCIONES.forEach(sec => sec.items.forEach((texto, i) => {
+    const code = `${sec.codigo}.${i + 1}`;
+    const sel = document.querySelector(`input[name="cal_${code}"]:checked`);
+    if (sel && ['R', 'D', 'F'].includes(sel.value)) {
+      out.push({ code, texto, cal: sel.value, obs: val('obs_' + code) });
+    }
+  }));
+  return out;
+}
+
+/* ================= FOTOS ================= */
+function renderZonasFotos() {
+  $('zonasFotos').innerHTML = ZONAS.map((z, i) => `
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div class="flex items-center justify-between gap-1 border-b border-slate-200 bg-slate-50 px-2.5 py-2">
+        <p class="text-[9px] font-bold leading-tight text-slate-700">${escapeHtml(z.titulo)}</p>
+        <span id="estadoFoto_${i}" class="shrink-0 text-[8px] font-bold text-slate-400">Pendiente</span>
+      </div>
+      <div class="relative">
+        <img id="foto_${i}" class="hidden h-28 w-full bg-slate-100 object-cover" alt="">
+        <div id="placeholder_${i}" class="flex h-28 flex-col items-center justify-center gap-1 bg-slate-100 text-slate-400">
+          <i class="fa-solid fa-camera text-lg"></i><span class="text-[8.5px]">Sin foto</span>
+        </div>
+        <button type="button" onclick="quitarFoto(${i})" id="btnQuitar_${i}" class="absolute right-1.5 top-1.5 hidden h-6 w-6 rounded-full bg-black/60 text-[10px] text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 p-1.5">
+        <label class="cursor-pointer rounded-lg bg-sky-600 py-1.5 text-center text-[9px] font-bold text-white">
+          <i class="fa-solid fa-camera mr-1"></i>Cámara
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="cargarFotoZona(${i}, this)">
+        </label>
+        <label class="cursor-pointer rounded-lg border border-slate-300 py-1.5 text-center text-[9px] font-bold text-slate-600">
+          <i class="fa-solid fa-image mr-1"></i>Galería
+          <input type="file" accept="image/*" class="hidden" onchange="cargarFotoZona(${i}, this)">
+        </label>
+      </div>
+    </div>`).join('');
+}
+
+function cargarFotoZona(i, input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 1280;
+      let w = img.width, h = img.height;
+      if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+      else if (h >= w && h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      fotos[i] = canvas.toDataURL('image/jpeg', 0.78);
+      actualizarVistaFoto(i);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function actualizarVistaFoto(i) {
+  const tiene = !!fotos[i];
+  $('foto_' + i).src = tiene ? fotos[i] : '';
+  $('foto_' + i).classList.toggle('hidden', !tiene);
+  $('placeholder_' + i).classList.toggle('hidden', tiene);
+  $('btnQuitar_' + i).classList.toggle('hidden', !tiene);
+  const est = $('estadoFoto_' + i);
+  est.textContent = tiene ? 'Lista' : 'Pendiente';
+  est.className = tiene ? 'shrink-0 text-[8px] font-bold text-emerald-600' : 'shrink-0 text-[8px] font-bold text-slate-400';
+}
+
+function quitarFoto(i) {
+  delete fotos[i];
+  actualizarVistaFoto(i);
+}
+
+/* ================= FIRMAS ================= */
+function setupFirmaCanvas(key, canvasId) {
+  const c = $(canvasId);
+  if (!c) return false;
+  const rect = c.getBoundingClientRect();
+  if (rect.width < 20) return false;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(rect.width * dpr);
+  c.height = Math.round(rect.height * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const st = firmas[key];
+  st.ctx = ctx; st.w = rect.width; st.h = rect.height; st.empty = true;
+
+  let dibujando = false;
+  const pos = ev => {
+    const r = c.getBoundingClientRect();
+    const t = ev.touches ? ev.touches[0] : ev;
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  };
+  c.onpointerdown = ev => {
+    ev.preventDefault();
+    dibujando = true;
+    const p = pos(ev);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.stroke();
+    if (c.setPointerCapture) { try { c.setPointerCapture(ev.pointerId); } catch (e) {} }
+  };
+  c.onpointermove = ev => {
+    if (!dibujando) return;
+    ev.preventDefault();
+    const p = pos(ev);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    st.empty = false;
+  };
+  const fin = () => { dibujando = false; };
+  c.onpointerup = fin;
+  c.onpointercancel = fin;
+  c.onpointerleave = fin;
+  return true;
+}
+
+function prepararFirmas() {
+  if (firmasListas) return;
+  const ok1 = setupFirmaCanvas('ins', 'canvasInspector');
+  const ok2 = setupFirmaCanvas('rec', 'canvasRecibe');
+  firmasListas = ok1 && ok2;
+}
+
+function limpiarFirma(key) {
+  const st = firmas[key];
+  if (!st.ctx) return;
+  st.ctx.fillStyle = '#ffffff';
+  st.ctx.fillRect(0, 0, st.w, st.h);
+  st.empty = true;
+}
+
+/* ================= NAVEGACIÓN ================= */
+function mostrarPantalla(p) {
+  $('pantallaInicio').classList.toggle('hidden', p !== 'inicio');
+  $('pantallaHistorial').classList.toggle('hidden', p !== 'historial');
+  $('wizard').classList.toggle('hidden', p !== 'wizard');
+  if (p === 'inicio') $('pasoIndicador').textContent = 'Inicio';
+  if (p === 'historial') { $('pasoIndicador').textContent = 'Historial'; renderHistorial(); }
+  window.scrollTo(0, 0);
+}
+
+function iniciarInspeccion() {
+  mostrarPantalla('wizard');
+  pasoActual = 0;
+  irPaso(1);
+}
+
+function irPaso(n) {
+  if (n > pasoActual) {
+    if (pasoActual === 1 && !validarPaso1()) return;
+    if (pasoActual === 2 && !validarPaso2()) return;
+    if (pasoActual === 3 && !validarPaso3()) return;
+  }
+  pasoActual = n;
+  ['step1', 'step2', 'step3', 'step4'].forEach((id, idx) => {
+    $(id).classList.toggle('hidden', idx + 1 !== n);
+  });
+  $('pasoIndicador').textContent = `Paso ${n} de 4`;
+  document.querySelectorAll('.paso-chip[data-paso]').forEach(el => {
+    el.classList.toggle('paso-activo', Number(el.dataset.paso) <= n);
+  });
+  if (n === 4) setTimeout(prepararFirmas, 90);
+  window.scrollTo(0, 0);
+}
+
+function validarPaso1() {
+  const faltan = [];
+  if (!val('in_fecha')) faltan.push('Fecha de inspección');
+  if (!val('in_placa')) faltan.push('Placa');
+  if (!val('in_operador')) faltan.push('Operador');
+  if (faltan.length) {
+    alert('Complete los campos obligatorios:\n• ' + faltan.join('\n• '));
+    return false;
+  }
+  return true;
+}
+
+function validarPaso2() {
+  const hechos = cantidadCalificados();
+  if (hechos === 0) {
+    return confirm('No ha calificado ningún ítem. ¿Desea continuar de todos modos?');
+  }
+  if (hechos < TOTAL_ITEMS) {
+    return confirm(`Ha calificado ${hechos} de ${TOTAL_ITEMS} ítems. ¿Desea continuar?`);
+  }
+  return true;
+}
+
+function validarPaso3() {
+  const dictamen = document.querySelector('input[name="dictamen"]:checked');
+  if (!dictamen) {
+    alert('Seleccione el dictamen final de operatividad.');
+    return false;
+  }
+  if (Object.keys(fotos).length === 0) {
+    return confirm('No ha agregado fotografías. ¿Desea continuar de todos modos?');
+  }
+  return true;
+}
+
+/* ================= RECOLECCIÓN ================= */
+const CAMPOS = ['fecha', 'hora', 'lugar', 'operador', 'cedula', 'propietario', 'afiliado',
+  'placa', 'interno', 'modelo', 'marca', 'linea', 'color', 'clase', 'servicio',
+  'cilindraje', 'capacidad', 'combustible', 'km'];
+
+function recopilarDatos() {
+  const d = {};
+  CAMPOS.forEach(c => { d[c] = val('in_' + c); });
+  d.placa = (d.placa || '').toUpperCase();
+  d.calificaciones = {};
+  d.observaciones = {};
+  SECCIONES.forEach(sec => sec.items.forEach((_, i) => {
+    const code = `${sec.codigo}.${i + 1}`;
+    const sel = document.querySelector(`input[name="cal_${code}"]:checked`);
+    d.calificaciones[code] = sel ? sel.value : '';
+    d.observaciones[code] = val('obs_' + code);
+  }));
+  d.obsGenerales = val('txtObservaciones');
+  d.compromisos = val('txtCompromisos');
+  const dict = document.querySelector('input[name="dictamen"]:checked');
+  d.dictamen = dict ? dict.value : '';
+  const acep = document.querySelector('input[name="acepta"]:checked');
+  d.acepta = acep ? acep.value : '';
+  d.fotos = Object.assign({}, fotos);
+  d.hallazgos = listarHallazgos();
+
+  const stIns = firmas.ins, stRec = firmas.rec;
+  d.inspector = {
+    nombre: val('sig_ins_nombre'),
+    cargo: val('sig_ins_cargo'),
+    firma: (!stIns.empty && $('canvasInspector').width) ? $('canvasInspector').toDataURL('image/png') : ''
+  };
+  d.recibe = {
+    nombre: val('sig_rec_nombre'),
+    cargo: val('sig_rec_cargo'),
+    firma: (!stRec.empty && $('canvasRecibe').width) ? $('canvasRecibe').toDataURL('image/png') : ''
+  };
+  return d;
+}
+
+function autocompletarCompromisos() {
+  const h = listarHallazgos();
+  const ta = $('txtCompromisos');
+  if (!h.length) {
+    ta.value = 'Sin ítems calificados como R, D o F.';
+    return;
+  }
+  ta.value = h.map(x => `• ${x.code} (${x.cal}) ${x.texto}${x.obs ? ' — ' + x.obs : ''} — Plazo: ____`).join('\n');
+}
+
+/* ================= PDF GT-FT-01 ================= */
+const X = 18.5, R = 588.1, W = R - X, TOP = 32, HB = 80;
+const AZUL = [0, 176, 240], GRIS = [216, 216, 216], GRIS_C = [242, 242, 242];
+const ITEM_W = 26, COL_CRIT = X + ITEM_W, CRIT_W = 310;
+const COL_B = COL_CRIT + CRIT_W, RB_W = 20, NA_W = 24;
+const COL_OBS = COL_B + RB_W * 4 + NA_W, OBS_W = R - COL_OBS;
+
+const construirPDF = (datos) => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+  doc.setProperties({
+    title: `Inspección GT-FT-01 ${datos.placa || ''}`.trim(),
+    subject: 'Inspección de Vehículos',
+    author: 'OROSOL TRANSPORTES S.A.S.',
+    creator: 'OROSOL GT-FT-01'
+  });
+
+  const color = c => doc.setTextColor(c[0], c[1], c[2]);
+
+  // jsPDF envía el texto entero como UTF-16 si hay un carácter fuera de WinAnsi
+  // (p. ej. "→"), lo que rompe el ancho y desborda el marco: se normaliza antes de dibujar.
+  const ANCHOS = { '\u2192': '->', '\u2190': '<-', '\u2713': 'SI', '\u2714': 'SI' };
+  const sane = t => String(t == null ? '' : t).replace(
+    /[^\x00-\xFF\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]/g,
+    m => ANCHOS[m] || '?'
+  );
+
+  function caja(x, y, w, h, relleno) {
+    doc.setLineWidth(0.5);
+    doc.setDrawColor(110, 110, 110);
+    if (relleno) {
+      doc.setFillColor(relleno[0], relleno[1], relleno[2]);
+      doc.rect(x, y, w, h, 'FD');
+    } else {
+      doc.rect(x, y, w, h, 'S');
+    }
+  }
+
+  function txt(t, x, y, o) {
+    o = o || {};
+    doc.setFont('helvetica', o.bold ? 'bold' : (o.italic ? 'italic' : 'normal'));
+    doc.setFontSize(o.size || 6.5);
+    const c = o.color || [15, 23, 42];
+    doc.setTextColor(c[0], c[1], c[2]);
+    const t2 = sane(t);
+    if (o.align) doc.text(t2, x, y, { align: o.align });
+    else doc.text(t2, x, y);
+  }
+
+  // Escribe el valor centrado verticalmente dentro de la celda (yTop, alto).
+  function valorAjustado(t, ancho, x, yTop, alto, sizeMax, dosLineas, align) {
+    const s = sane(t).trim();
+    if (!s) return;
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(0, 0, 0);
+    const centrar = (lineas, size, lh) => {
+      const bloque = (lineas.length - 1) * lh;
+      const base = yTop + alto / 2 - bloque / 2 + size * 0.35;
+      lineas.forEach((ln, i) => {
+        if (align) doc.text(ln, x, base + i * lh, { align });
+        else doc.text(ln, x, base + i * lh);
+      });
+    };
+    doc.setFontSize(sizeMax);
+    if (doc.getTextWidth(s) <= ancho) { centrar([s], sizeMax, 0); return; }
+    if (dosLineas) {
+      const l2 = envolver(s, ancho, 6.2);
+      if (l2.length <= 2) { doc.setFontSize(6.2); centrar(l2, 6.2, 5.6); return; }
+    }
+    let size = sizeMax;
+    doc.setFontSize(size);
+    while (size > 4.8 && doc.getTextWidth(s) > ancho) {
+      size = Math.round((size - 0.2) * 10) / 10;
+      doc.setFontSize(size);
+    }
+    if (doc.getTextWidth(s) <= ancho) { centrar([s], size, 0); return; }
+    if (dosLineas) {
+      const l2 = envolver(s, ancho, 5.2);
+      doc.setFontSize(5.2);
+      centrar(l2.slice(0, 2), 5.2, 5.4);
+      return;
+    }
+    let c = s;
+    while (c.length > 1 && doc.getTextWidth(c + '…') > ancho) c = c.slice(0, -1);
+    centrar([c + '…'], size, 0);
+  }
+
+  function envolver(texto, ancho, size) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(size);
+    const salida = [];
+    String(sane(texto)).split('\n').forEach(parrafo => {
+      const palabras = parrafo.split(/\s+/).filter(Boolean);
+      if (!palabras.length) { salida.push(''); return; }
+      let linea = '';
+      palabras.forEach(palabra => {
+        const prueba = linea ? linea + ' ' + palabra : palabra;
+        if (doc.getTextWidth(prueba) <= ancho) { linea = prueba; return; }
+        if (linea) salida.push(linea);
+        if (doc.getTextWidth(palabra) > ancho) {
+          let frag = '';
+          for (const ch of palabra) {
+            if (doc.getTextWidth(frag + ch) > ancho) { salida.push(frag); frag = ch; }
+            else frag += ch;
+          }
+          linea = frag;
+        } else {
+          linea = palabra;
+        }
+      });
+      if (linea) salida.push(linea);
+    });
+    return salida;
+  }
+
+  function dibujarImagen(data, x, y, w, h) {
+    if (!data) return false;
+    try {
+      const p = doc.getImageProperties(data);
+      const r = Math.min(w / p.width, h / p.height);
+      const iw = p.width * r, ih = p.height * r;
+      doc.addImage(data, p.fileType, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih, undefined, 'FAST');
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function marco() {
+    doc.setDrawColor(90, 90, 90);
+    doc.setLineWidth(0.9);
+    doc.rect(X, TOP, W, 768 - TOP);
+  }
+
+  function encabezado(pagina) {
+    doc.setDrawColor(90, 90, 90);
+    doc.setLineWidth(0.8);
+    doc.line(X, HB, R, HB);
+    doc.line(X + 131.5, TOP, X + 131.5, HB);
+    doc.line(X + 419.5, TOP, X + 419.5, HB);
+    doc.line(X + 471.5, TOP, X + 471.5, HB);
+    [12, 24, 36, 48].forEach(dy => doc.line(X + 419.5, TOP + dy, R, TOP + dy));
+
+    // Logo
+    let logoOk = false;
+    if (typeof window.LOGO_OROSOL === 'string' && window.LOGO_OROSOL.length > 100) {
+      try {
+        const p = doc.getImageProperties(window.LOGO_OROSOL);
+        let h = 44, w = h * p.width / p.height;
+        if (w > 118) { w = 118; h = w * p.height / p.width; }
+        doc.addImage(window.LOGO_OROSOL, 'PNG', X + (131.5 - w) / 2, TOP + (HB - TOP - h) / 2, w, h, undefined, 'FAST');
+        logoOk = true;
+      } catch (e) { logoOk = false; }
+    }
+    if (!logoOk) txt('OROSOL', X + 66, TOP + 27, { bold: true, size: 14, align: 'center', color: [0, 92, 140] });
+
+    txt('DIRECCIÓN TRANSPORTES', (X + 131.5 + X + 419.5) / 2, TOP + 21, { bold: true, size: 9, align: 'center' });
+    txt('INSPECCIÓN DE VEHÍCULO', (X + 131.5 + X + 419.5) / 2, TOP + 38, { bold: true, size: 8.2, align: 'center' });
+
+    const meta = [
+      ['Código:', 'GT-FT-01'],
+      ['Fecha:', '24-11-2026'],
+      ['Versión:', '03'],
+      ['Página:', `${pagina} de 3`]
+    ];
+    meta.forEach((m, i) => {
+      txt(m[0], X + 422.5, TOP + 8.7 + i * 12, { bold: true, size: 5.9 });
+      txt(m[1], X + 475, TOP + 8.7 + i * 12, { size: 6.3 });
+    });
+  }
+
+  function banda(y, alto, titulo, size) {
+    caja(X, y, W, alto, AZUL);
+    txt(titulo, X + W / 2, y + alto / 2 + 2.3, { bold: true, size: size || 6.8, color: [255, 255, 255], align: 'center' });
+    return y + alto;
+  }
+
+  function leyenda(y) {
+    caja(X, y, W, 20, GRIS_C);
+    txt('2. CALIFICACIÓN POR ÍTEM (Marque con X)', X + W / 2, y + 7.2, { bold: true, size: 6, align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.4);
+    doc.setTextColor(0, 0, 0);
+    doc.text('B = Bueno / Cumple   |   R = Regular (desgaste/rayón leve, no compromete la seguridad)   |   D = Deficiente / Mal estado / Roto   |   F = Faltante   |   N/A = No Aplica', X + W / 2, y + 14.8, { align: 'center' });
+    return y + 20;
+  }
+
+  function cabeceraTabla(y) {
+    const h = 12;
+    caja(X, y, ITEM_W, h, AZUL);
+    caja(COL_CRIT, y, CRIT_W, h, AZUL);
+    let cx = COL_B;
+    ['B', 'R', 'D', 'F', 'NA'].forEach(op => {
+      const w = op === 'NA' ? NA_W : RB_W;
+      caja(cx, y, w, h, AZUL);
+      cx += w;
+    });
+    caja(COL_OBS, y, OBS_W, h, AZUL);
+    txt('ÍTEM', X + ITEM_W / 2, y + 7.8, { bold: true, size: 5.1, align: 'center', color: [255, 255, 255] });
+    txt('CRITERIO A EVALUAR', COL_CRIT + CRIT_W / 2, y + 7.8, { bold: true, size: 6, align: 'center', color: [255, 255, 255] });
+    cx = COL_B;
+    ['B', 'R', 'D', 'F', 'N/A'].forEach(op => {
+      const w = op === 'N/A' ? NA_W : RB_W;
+      txt(op, cx + w / 2, y + 7.8, { bold: true, size: 5.4, align: 'center', color: [255, 255, 255] });
+      cx += w;
+    });
+    txt('OBSERVACIONES', COL_OBS + OBS_W / 2, y + 7.8, { bold: true, size: 5.3, align: 'center', color: [255, 255, 255] });
+    return y + h;
+  }
+
+  function tablaChecklist(yInicio, secciones, datos) {
+    const altoBanda = 10.5, altoMin = 10.4;
+    const flat = [];
+    secciones.forEach(sec => {
+      flat.push({ t: 's', texto: sec.titulo });
+      sec.items.forEach((tx, i) => {
+        const code = `${sec.codigo}.${i + 1}`;
+        flat.push({
+          t: 'i', code, texto: tx,
+          cal: datos.calificaciones[code] || '',
+          obs: datos.observaciones[code] || ''
+        });
+      });
+    });
+
+    doc.setFont('helvetica', 'normal');
+    const altos = flat.map(f => {
+      if (f.t === 's') return altoBanda;
+      doc.setFontSize(6.3);
+      const nItem = doc.splitTextToSize(f.texto, CRIT_W - 6).length;
+      let h = Math.max(altoMin, nItem * 6.8 + 3.2);
+      if (f.obs) {
+        doc.setFontSize(5.2);
+        const nObs = Math.min(2, doc.splitTextToSize(f.obs, OBS_W - 6).length);
+        h = Math.max(h, nObs * 5.9 + 3.2);
+      }
+      return h;
+    });
+
+    let total = altos.reduce((a, b) => a + b, 0);
+    const disponible = 768 - yInicio - 12;
+    for (let k = 0; k < 90 && total > disponible; k++) {
+      const flexibles = altos.map((h, i) => (flat[i].t === 'i' && h > altoMin + 0.01) ? i : -1).filter(i => i >= 0);
+      if (!flexibles.length) break;
+      flexibles.forEach(i => { altos[i] = Math.max(altoMin, altos[i] - 0.4); });
+      total = altos.reduce((a, b) => a + b, 0);
+    }
+
+    // Reparte el espacio libre para que la tabla llegue al pie de la hoja.
+    if (total < disponible) {
+      const idxs = altos.map((h, i) => flat[i].t === 'i' ? i : -1).filter(i => i >= 0);
+      if (idxs.length) {
+        const extra = (disponible - total) / idxs.length;
+        idxs.forEach(i => { altos[i] += extra; });
+      }
+    }
+
+    let y = cabeceraTabla(yInicio);
+    flat.forEach((f, idx) => {
+      const h = altos[idx];
+      if (f.t === 's') {
+        caja(X, y, W, h, GRIS_C);
+        txt(f.texto, X + W / 2, y + h / 2 + 2.3, { bold: true, size: 6.3, color: [0, 0, 0], align: 'center' });
+      } else {
+        caja(X, y, ITEM_W, h, null);
+        caja(COL_CRIT, y, CRIT_W, h, null);
+        let cx = COL_B;
+        ['B', 'R', 'D', 'F', 'NA'].forEach(op => {
+          const w = op === 'NA' ? NA_W : RB_W;
+          caja(cx, y, w, h, null);
+          if (f.cal === op) txt('X', cx + w / 2, y + h / 2 + 2.7, { bold: true, size: 8, align: 'center' });
+          cx += w;
+        });
+        caja(COL_OBS, y, OBS_W, h, null);
+
+        txt(f.code, X + ITEM_W / 2, y + h / 2 + 2.2, { bold: true, size: 6, align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.3);
+        doc.setTextColor(0, 0, 0);
+        const lineas = doc.splitTextToSize(f.texto, CRIT_W - 6);
+        const maxLineas = Math.max(1, Math.floor((h - 2.2) / 6.8));
+        const usadas = lineas.slice(0, maxLineas);
+        const bloque = (usadas.length - 1) * 6.8;
+        usadas.forEach((ln, i) => doc.text(ln, COL_CRIT + 3, y + h / 2 - bloque / 2 + 2.2 + i * 6.8));
+
+        if (f.obs) {
+          doc.setFontSize(5.2);
+          doc.setTextColor(0, 0, 0);
+          const lo = doc.splitTextToSize(sane(f.obs), OBS_W - 6);
+          const maxObs = Math.max(1, Math.floor((h - 2.2) / 5.9));
+          const usadasObs = lo.slice(0, maxObs);
+          const bloqueObs = (usadasObs.length - 1) * 5.9;
+          usadasObs.forEach((ln, i) => doc.text(ln, COL_OBS + 3, y + h / 2 - bloqueObs / 2 + 1.9 + i * 5.9));
+        }
+      }
+      y += h;
+    });
+  }
+
+  function datosGrid(y) {
+    const rowH = 15.6, filas = 7;
+    // Fila 1 y filas 4-7: tres pares etiqueta/valor. Filas 2-3: valor ancho (C:G).
+    const pares = [
+      [[X, 112], [112, 208], [208, 278], [278, 358], [358, 433], [433, R]],
+      [[X, 112], [112, 358], [358, 433], [433, R]],
+      [[X, 112], [112, 358], [358, 433], [433, R]],
+      [[X, 112], [112, 208], [208, 278], [278, 358], [358, 433], [433, R]],
+      [[X, 112], [112, 208], [208, 278], [278, 358], [358, 433], [433, R]],
+      [[X, 112], [112, 208], [208, 278], [278, 358], [358, 433], [433, R]],
+      [[X, 112], [112, 208], [208, 278], [278, 358], [358, 433], [433, R]]
+    ];
+
+    const filasDatos = [
+      ['FECHA INSPECCIÓN', fmtFecha(datos.fecha), 'HORA', datos.hora, 'LUGAR', datos.lugar],
+      ['OPERADOR', datos.operador, 'CÉDULA / LICENCIA', datos.cedula],
+      ['PROPIETARIO', datos.propietario, 'AFILIADO A', datos.afiliado],
+      ['PLACA', datos.placa, 'N° INTERNO / MÓVIL', datos.interno, 'MODELO', datos.modelo],
+      ['MARCA', datos.marca, 'LÍNEA', datos.linea, 'COLOR', datos.color],
+      ['CLASE VEHÍCULO', datos.clase, 'TIPO DE SERVICIO', datos.servicio, 'CILINDRAJE', datos.cilindraje],
+      ['CAPACIDAD PASAJEROS', datos.capacidad, 'COMBUSTIBLE', datos.combustible, 'KILOMETRAJE', datos.km]
+    ];
+
+    // Etiquetas con relleno amarillo del formato original.
+    filasDatos.forEach((fila, r) => {
+      const yy = y + r * rowH;
+      for (let p = 0; p * 2 + 1 < fila.length; p++) {
+        const etiqueta = fila[p * 2];
+        const lc = pares[r][p * 2];
+        doc.setFillColor(255, 255, 0);
+        doc.rect(lc[0], yy, lc[1] - lc[0], rowH, 'F');
+        let size = 6;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(size);
+        const s = sane(etiqueta);
+        while (size > 4.2 && doc.getTextWidth(s) > (lc[1] - lc[0]) - 4) {
+          size = Math.round((size - 0.2) * 10) / 10;
+          doc.setFontSize(size);
+        }
+        doc.setTextColor(0, 0, 0);
+        doc.text(s, lc[0] + (lc[1] - lc[0]) / 2, yy + rowH / 2 + size * 0.35, { align: 'center' });
+      }
+    });
+
+    caja(X, y, W, rowH * filas, null);
+    for (let i = 1; i < filas; i++) doc.line(X, y + i * rowH, R, y + i * rowH);
+    pares.forEach((celdas, r) => {
+      celdas.forEach(c => doc.line(c[0], y + r * rowH, c[0], y + (r + 1) * rowH));
+    });
+
+    filasDatos.forEach((fila, r) => {
+      const yy = y + r * rowH;
+      for (let p = 0; p * 2 + 1 < fila.length; p++) {
+        const valor = fila[p * 2 + 1];
+        const vc = pares[r][p * 2 + 1];
+        if (valor) valorAjustado(valor, (vc[1] - vc[0]) - 6, vc[0] + 2.5, yy, rowH, 7.2, true);
+      }
+    });
+    return y + rowH * filas;
+  }
+
+  function cajaTexto(y, alto, texto) {
+    caja(X, y, W, alto, null);
+    if (!texto) return;
+    const lineas = envolver(String(texto), W - 24, 6.8);
+    const max = Math.max(1, Math.floor((alto - 5) / 7.6));
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(0, 0, 0);
+    const usadas = lineas.slice(0, max);
+    const bloque = (usadas.length - 1) * 7.6;
+    const base = y + alto / 2 - bloque / 2 + 2.4;
+    usadas.forEach((ln, i) => doc.text(ln, X + W / 2, base + i * 7.6, { align: 'center' }));
+  }
+
+  function checkBox(x, y, activo) {
+    doc.setDrawColor(25, 25, 25);
+    doc.setLineWidth(0.6);
+    doc.rect(x, y, 7, 7);
+    if (activo) {
+      doc.setLineWidth(1);
+      doc.line(x + 1.3, y + 1.3, x + 5.7, y + 5.7);
+      doc.line(x + 5.7, y + 1.3, x + 1.3, y + 5.7);
+    }
+  }
+
+  function paginaDatos(datos) {
+    marco();
+    encabezado(1);
+    let y = banda(84, 11, '1. DATOS GENERALES DEL VEHÍCULO Y RESPONSABLE');
+    y = datosGrid(y + 0.5);
+    y = leyenda(y + 3);
+    tablaChecklist(y + 3, SECCIONES.slice(0, 5), datos);
+  }
+
+  function paginaChecklist(datos) {
+    doc.addPage('letter', 'portrait');
+    marco();
+    encabezado(2);
+    let y = leyenda(84);
+    tablaChecklist(y + 3, SECCIONES.slice(5), datos);
+  }
+
+  function paginaCierre(datos) {
+    doc.addPage('letter', 'portrait');
+    marco();
+    encabezado(3);
+
+    banda(84, 11, '3. REGISTRO FOTOGRÁFICO');
+    const fy = 95, fh = 76.25, cw = W / 2;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 2; c++) {
+        const idx = r * 2 + c;
+        const x = X + c * cw;
+        const y = fy + r * fh;
+        caja(x, y, cw, fh, null);
+        txt(ZONAS[idx].titulo, x + cw / 2, y + 7.4, { bold: true, size: 5.6, align: 'center' });
+        if (datos.fotos[idx]) dibujarImagen(datos.fotos[idx], x + 3, y + 13, cw - 6, fh - 16);
+      }
+    }
+
+    let y = banda(406, 11, '4. OBSERVACIONES GENERALES');
+    cajaTexto(y, 80, datos.obsGenerales);
+
+    y = banda(501, 11, '5. COMPROMISOS DE MEJORA / PLAZO DE CORRECCIÓN (Ítems R, D o F)');
+    cajaTexto(y, 80, datos.compromisos);
+
+    // Banda clara para dictamen y aceptación (color del formato original)
+    doc.setFillColor(241, 245, 249);
+    doc.setDrawColor(110, 110, 110);
+    doc.setLineWidth(0.5);
+    doc.rect(X, 588, W, 42, 'FD');
+    doc.line(X, 610, R, 610);
+
+    // Dictamen
+    y = 596;
+    txt('DICTAMEN FINAL DE OPERATIVIDAD:', X + 2, y + 5, { bold: true, size: 6.2 });
+    const ops = ['APTO (Opera sin restricción)', 'APTO CON OBSERVACIONES (Ver compromiso Sec. 5)', 'NO APTO (Inmovilizado / No sale a ruta)'];
+    const vals = ['APTO', 'APTO CON OBSERVACIONES', 'NO APTO'];
+    let cx = 162;
+    ops.forEach((op, i) => {
+      if (i > 0) { txt('-', cx, y + 4.6, { size: 6 }); cx += 7; }
+      checkBox(cx, y - 1.2, datos.dictamen === vals[i]);
+      cx += 10;
+      txt(op, cx, y + 4.6, { size: 5.7 });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(5.7);
+      cx += doc.getTextWidth(op) + 7;
+    });
+
+    // Aceptación
+    y = 616;
+    txt('ACEPTO Y CONOZCO EL RESULTADO Y COMPROMISOS DE ESTA INSPECCIÓN:', X + 2, y + 5, { bold: true, size: 6.1 });
+    let ax = 422;
+    checkBox(ax, y - 1.2, datos.acepta === 'SI'); ax += 10;
+    txt('SÍ', ax, y + 4.6, { size: 6.1 }); ax += 20;
+    checkBox(ax, y - 1.2, datos.acepta === 'NO'); ax += 10;
+    txt('NO', ax, y + 4.6, { size: 6.1 });
+
+    // Firmas: etiqueta y valor lado a lado, como en el formato original.
+    const SY = 630, H1 = 17, H2 = 17, H3 = 768 - SY - H1 - H2;
+    caja(X, SY, W, H1 + H2 + H3, null);
+    doc.line(X, SY + H1, R, SY + H1);
+    doc.line(X, SY + H1 + H2, R, SY + H1 + H2);
+    doc.line(X + cw, SY, X + cw, SY + H1 + H2 + H3);
+
+    const bloques = [
+      { x: X, etiqueta: 'FIRMA DE QUIEN INSPECCIONA', d: datos.inspector },
+      { x: X + cw, etiqueta: 'FIRMA DE QUIEN RECIBE LA INSPECCIÓN', d: datos.recibe }
+    ];
+    const LW = Math.round(cw * 0.34);
+    bloques.forEach(b => {
+      [0, H1].forEach((dy, k) => {
+        doc.line(b.x + LW, SY + dy, b.x + LW, SY + dy + H1);
+        txt(k === 0 ? 'NOMBRE COMPLETO' : 'CARGO / CÉDULA', b.x + LW / 2, SY + dy + H1 / 2 + 1.9, { bold: true, size: 5.4, color: [0, 0, 0], align: 'center' });
+        valorAjustado(k === 0 ? b.d.nombre : b.d.cargo, cw - LW - 8, b.x + LW + (cw - LW) / 2, SY + dy, H1, 7.6, false, 'center');
+      });
+
+      // Fila de título con línea divisoria y caja de firma debajo, como el original.
+      const yTit = SY + H1 + H2;
+      const ALTO_TIT = 13;
+      caja(b.x, yTit, cw, H3, null);
+      txt(b.etiqueta, b.x + cw / 2, yTit + ALTO_TIT / 2 + 1.9, { bold: true, size: 5.4, align: 'center' });
+      doc.line(b.x, yTit + ALTO_TIT, b.x + cw, yTit + ALTO_TIT);
+      if (b.d.firma) dibujarImagen(b.d.firma, b.x + 6, yTit + ALTO_TIT + 3, cw - 12, H3 - ALTO_TIT - 5);
+    });
+  }
+
+  paginaDatos(datos);
+  paginaChecklist(datos);
+  paginaCierre(datos);
+  return doc;
+};
+
+/* ================= GENERAR Y GUARDAR ================= */
+async function generarPDF() {
+  prepararFirmas();
+  const datos = recopilarDatos();
+  if (!datos.dictamen) {
+    alert('Seleccione el dictamen final de operatividad (paso 3).');
+    irPaso(3);
+    return;
+  }
+  if (!datos.inspector.firma || !datos.recibe.firma) {
+    alert('Se requieren las dos firmas: quien inspecciona y quien recibe.');
+    return;
+  }
+
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const nombre = nombreArchivo(datos);
+  let doc;
+  try {
+    doc = construirPDF(datos);
+  } catch (e) {
+    alert('No se pudo construir el PDF: ' + e.message);
+    return;
+  }
+  const blob = doc.output('blob');
+
+  try { await guardarPdfHistorial(id, blob); } catch (e) { console.warn('IndexedDB:', e); }
+
+  guardarRegistro({
+    id,
+    placa: datos.placa,
+    fecha: fmtFecha(datos.fecha),
+    hora: datos.hora,
+    operador: datos.operador,
+    inspector: datos.inspector.nombre,
+    dictamen: datos.dictamen,
+    hallazgos: datos.hallazgos.length,
+    fotos: Object.keys(datos.fotos).length,
+    creado: new Date().toISOString()
+  });
+
+  $('textoPostPdf').textContent = `${datos.placa || 'Sin placa'} · ${datos.dictamen} · ${datos.hallazgos.length} hallazgo(s)`;
+  $('modalPostPdf').classList.remove('hidden');
+  $('modalPostPdf').classList.add('flex');
+
+  await guardarYCompartirPDF(doc, nombre, blob);
+}
+
+async function guardarYCompartirPDF(doc, nombre, blob) {
+  if (esNativo()) {
+    try {
+      const Filesystem = window.Capacitor.Plugins.Filesystem;
+      const Share = window.Capacitor.Plugins.Share;
+      const base64 = doc.output('datauristring').split(',')[1];
+      const res = await Filesystem.writeFile({
+        path: `Inspecciones OROSOL/${nombre}`,
+        data: base64,
+        directory: 'DOCUMENTS',
+        recursive: true
+      });
+      await Share.share({ title: nombre, url: res.uri, dialogTitle: 'Compartir inspección' });
+    } catch (e) {
+      alert('No se pudo guardar/compartir el PDF: ' + (e && e.message ? e.message : e));
+    }
+  } else {
+    ultimoPdfUrl = URL.createObjectURL(blob);
+    descargarBlob(blob, nombre);
+  }
+}
+
+function verPdfRecienGenerado() {
+  if (!ultimoPdfUrl) return;
+  $('pdfViewer').src = ultimoPdfUrl;
+  $('pdfModal').classList.remove('hidden');
+}
+
+/* ================= HISTORIAL ================= */
+function leerHistorial() {
+  try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { return []; }
+}
+function guardarRegistro(reg) {
+  const h = leerHistorial();
+  h.unshift(reg);
+  localStorage.setItem(HIST_KEY, JSON.stringify(h));
+}
+
+function abrirDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('pdfs')) db.createObjectStore('pdfs');
+    };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function guardarPdfHistorial(id, blob) {
+  const db = await abrirDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('pdfs', 'readwrite');
+    tx.objectStore('pdfs').put(blob, id);
+    tx.oncomplete = () => res(true);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function leerPdfHistorial(id) {
+  const db = await abrirDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('pdfs', 'readonly');
+    const req = tx.objectStore('pdfs').get(id);
+    req.onsuccess = () => res(req.result || null);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function borrarPdfHistorial(id) {
+  const db = await abrirDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('pdfs', 'readwrite');
+    tx.objectStore('pdfs').delete(id);
+    tx.oncomplete = () => res(true);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+function renderHistorial() {
+  const lista = leerHistorial();
+  const cont = $('listaHistorial');
+  const btnUnir = $('btnUnirHistorial');
+  const btnBorrar = $('btnBorrarHistorial');
+  if (!lista.length) {
+    cont.innerHTML = `
+      <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
+        <i class="fa-regular fa-folder-open text-2xl text-slate-300"></i>
+        <p class="mt-2 text-[11px] font-semibold text-slate-500">Todavía no hay inspecciones guardadas.</p>
+      </div>`;
+    btnUnir.disabled = true; btnUnir.classList.add('opacity-40');
+    btnBorrar.disabled = true; btnBorrar.classList.add('opacity-40');
+    return;
+  }
+  btnUnir.disabled = false; btnUnir.classList.remove('opacity-40');
+  btnBorrar.disabled = false; btnBorrar.classList.remove('opacity-40');
+
+  cont.innerHTML = lista.map(r => {
+    const dl = r.dictamen || '';
+    const badge = dl === 'NO APTO' ? 'bg-rose-100 text-rose-700'
+      : dl === 'APTO CON OBSERVACIONES' ? 'bg-amber-100 text-amber-700'
+      : dl === 'APTO' ? 'bg-emerald-100 text-emerald-700'
+      : 'bg-slate-100 text-slate-600';
+    return `
+      <div class="rounded-2xl border border-slate-200 bg-white p-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="truncate text-[14px] font-extrabold leading-tight">${escapeHtml(r.placa || 'SIN PLACA')}</p>
+            <p class="mt-0.5 text-[10px] text-slate-500">${escapeHtml(r.fecha)} ${r.hora ? '· ' + escapeHtml(r.hora) : ''}</p>
+            <p class="truncate text-[10px] text-slate-500">${escapeHtml(r.operador || '')}</p>
+          </div>
+          <span class="shrink-0 rounded-full px-2 py-0.5 text-[8.5px] font-bold ${badge}">${escapeHtml(dl || 'SIN DICTAMEN')}</span>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[9.5px] text-slate-500">
+          <span><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-500"></i>${r.hallazgos} hallazgo(s)</span>
+          <span><i class="fa-solid fa-camera mr-1 text-sky-500"></i>${r.fotos} foto(s)</span>
+          ${r.inspector ? `<span class="truncate"><i class="fa-solid fa-user-check mr-1 text-slate-400"></i>${escapeHtml(r.inspector)}</span>` : ''}
+        </div>
+        <div class="mt-2.5 grid grid-cols-2 gap-2">
+          <button onclick="verPdfHistorial('${r.id}')" class="rounded-lg bg-slate-900 py-2 text-[10px] font-bold text-white">
+            <i class="fa-solid fa-file-pdf mr-1"></i> Ver PDF
+          </button>
+          <button onclick="borrarRegistro('${r.id}')" class="rounded-lg border border-rose-200 bg-rose-50 py-2 text-[10px] font-bold text-rose-600">
+            <i class="fa-solid fa-trash-can mr-1"></i> Eliminar
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function verPdfHistorial(id) {
+  try {
+    const blob = await leerPdfHistorial(id);
+    if (!blob) { alert('El PDF de esta inspección no está disponible.'); return; }
+    if (esNativo()) {
+      const Filesystem = window.Capacitor.Plugins.Filesystem;
+      const FileOpener = window.Capacitor.Plugins.FileOpener;
+      const base64 = await blobABase64(blob);
+      const res = await Filesystem.writeFile({
+        path: `tmp_${id}.pdf`,
+        data: base64,
+        directory: 'CACHE',
+        recursive: true
+      });
+      await FileOpener.open({ filePath: res.uri, contentType: 'application/pdf' });
+    } else {
+      const url = URL.createObjectURL(blob);
+      $('pdfViewer').src = url;
+      $('pdfModal').classList.remove('hidden');
+    }
+  } catch (e) {
+    alert('No se pudo abrir el PDF: ' + (e && e.message ? e.message : e));
+  }
+}
+
+function borrarRegistro(id) {
+  if (!confirm('¿Eliminar esta inspección del historial?')) return;
+  const h = leerHistorial().filter(r => r.id !== id);
+  localStorage.setItem(HIST_KEY, JSON.stringify(h));
+  borrarPdfHistorial(id).catch(() => {});
+  renderHistorial();
+}
+
+function borrarHistorial() {
+  if (!confirm('¿Eliminar TODAS las inspecciones y sus PDFs? Esta acción no se puede deshacer.')) return;
+  localStorage.removeItem(HIST_KEY);
+  abrirDB().then(db => {
+    const tx = db.transaction('pdfs', 'readwrite');
+    tx.objectStore('pdfs').clear();
+  }).catch(() => {});
+  renderHistorial();
+}
+
+async function unirPdfsHistorial() {
+  const lista = leerHistorial();
+  if (!lista.length) { alert('No hay inspecciones para unir.'); return; }
+  try {
+    const { PDFDocument } = PDFLib;
+    const merged = await PDFDocument.create();
+    let agregados = 0;
+    for (const r of lista.slice().reverse()) {
+      const blob = await leerPdfHistorial(r.id);
+      if (!blob) continue;
+      const src = await PDFDocument.load(await blob.arrayBuffer());
+      const paginas = await merged.copyPages(src, src.getPageIndices());
+      paginas.forEach(p => merged.addPage(p));
+      agregados++;
+    }
+    if (!agregados) { alert('No se encontraron PDFs guardados.'); return; }
+    const bytes = await merged.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const nombre = `Inspecciones OROSOL GT-FT-01 (${agregados}).pdf`;
+    if (esNativo()) {
+      const Filesystem = window.Capacitor.Plugins.Filesystem;
+      const Share = window.Capacitor.Plugins.Share;
+      const base64 = await blobABase64(blob);
+      const res = await Filesystem.writeFile({
+        path: `Inspecciones OROSOL/${nombre}`,
+        data: base64,
+        directory: 'DOCUMENTS',
+        recursive: true
+      });
+      await Share.share({ title: nombre, url: res.uri, dialogTitle: 'Compartir inspecciones' });
+    } else {
+      descargarBlob(blob, nombre);
+    }
+  } catch (e) {
+    alert('No se pudieron unir los PDFs: ' + (e && e.message ? e.message : e));
+  }
+}
+
+/* ================= MODALES Y REINICIO ================= */
+function cerrarPdfModal() {
+  $('pdfModal').classList.add('hidden');
+  $('pdfViewer').src = 'about:blank';
+}
+
+function volverInicioDesdeModal() {
+  $('modalPostPdf').classList.add('hidden');
+  $('modalPostPdf').classList.remove('flex');
+  mostrarPantalla('inicio');
+}
+
+function nuevaInspeccion() {
+  $('modalPostPdf').classList.add('hidden');
+  $('modalPostPdf').classList.remove('flex');
+  limpiarFormulario();
+  mostrarPantalla('wizard');
+  pasoActual = 0;
+  irPaso(1);
+}
+
+function limpiarFormulario() {
+  CAMPOS.forEach(c => { const el = $('in_' + c); if (el) el.value = ''; });
+  document.querySelectorAll('#wizard input[type="radio"]').forEach(r => { r.checked = false; });
+  document.querySelectorAll('.obs-input').forEach(inp => { inp.value = ''; });
+  $('txtObservaciones').value = '';
+  $('txtCompromisos').value = '';
+  $('sig_ins_nombre').value = '';
+  $('sig_ins_cargo').value = '';
+  $('sig_rec_nombre').value = '';
+  $('sig_rec_cargo').value = '';
+  fotos = {};
+  renderZonasFotos();
+  limpiarFirma('ins');
+  limpiarFirma('rec');
+  actualizarContadores();
+  const hoy = new Date();
+  $('in_fecha').value = `${hoy.getFullYear()}-${dosDigitos(hoy.getMonth() + 1)}-${dosDigitos(hoy.getDate())}`;
+  $('in_hora').value = `${dosDigitos(hoy.getHours())}:${dosDigitos(hoy.getMinutes())}`;
+  if (ultimoPdfUrl) { URL.revokeObjectURL(ultimoPdfUrl); ultimoPdfUrl = ''; }
+}
+
+/* ================= BOTÓN ATRÁS (ANDROID) ================= */
+function setupBotonAtras() {
+  if (!esNativo()) return;
+  try {
+    const App = window.Capacitor.Plugins.App;
+    App.addListener('backButton', () => {
+      if (!$('pdfModal').classList.contains('hidden')) { cerrarPdfModal(); return; }
+      if (!$('modalPostPdf').classList.contains('hidden')) { volverInicioDesdeModal(); return; }
+      if (!$('wizard').classList.contains('hidden')) {
+        if (pasoActual > 1) irPaso(pasoActual - 1);
+        else mostrarPantalla('inicio');
+        return;
+      }
+      if (!$('pantallaHistorial').classList.contains('hidden')) { mostrarPantalla('inicio'); return; }
+      App.exitApp();
+    });
+  } catch (e) { console.warn(e); }
+}
+
+/* ================= INICIO ================= */
+document.addEventListener('DOMContentLoaded', () => {
+  renderChecklist();
+  renderZonasFotos();
+  limpiarFormulario();
+  mostrarPantalla('inicio');
+  setupBotonAtras();
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('pdfModal').classList.contains('hidden')) cerrarPdfModal();
+  });
+});
+</script>
+</body>
+</html>
