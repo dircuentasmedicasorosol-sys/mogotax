@@ -250,7 +250,7 @@
     <div id="step3" class="hidden space-y-4 p-4">
       <div>
         <h2 class="text-[13px] font-extrabold">3. Registro fotográfico</h2>
-        <p class="text-[10px] text-slate-500">Ocho tomas de referencia. La foto es opcional, pero recomendada. Se guarda automáticamente en el dispositivo.</p>
+        <p class="text-[10px] text-slate-500">Ocho tomas de referencia. Las fotos de cámara se guardan en el dispositivo; las de galería solo se usan durante esta sesión.</p>
         <div id="zonasFotos" class="mt-2 grid grid-cols-2 gap-2.5"></div>
       </div>
 
@@ -683,11 +683,11 @@ function renderZonasFotos() {
       <div class="grid grid-cols-2 gap-1.5 p-1.5">
         <label class="cursor-pointer rounded-lg bg-sky-600 py-1.5 text-center text-[9px] font-bold text-white">
           <i class="fa-solid fa-camera mr-1"></i>Cámara
-          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="cargarFotoZona(${i}, this)">
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="cargarFotoZona(${i}, this, true)">
         </label>
         <label class="cursor-pointer rounded-lg border border-slate-300 py-1.5 text-center text-[9px] font-bold text-slate-600">
           <i class="fa-solid fa-image mr-1"></i>Galería
-          <input type="file" accept="image/*" class="hidden" onchange="cargarFotoZona(${i}, this)">
+          <input type="file" accept="image/*" class="hidden" onchange="cargarFotoZona(${i}, this, false)">
         </label>
       </div>
     </div>`).join('');
@@ -726,7 +726,7 @@ async function leerFotoGuardada(meta) {
   return meta.dataUrl || '';
 }
 
-async function cargarFotoZona(i, input) {
+async function cargarFotoZona(i, input, esCamara) {
   const file = input.files && input.files[0];
   if (!file) return;
   input.value = '';
@@ -765,7 +765,7 @@ async function cargarFotoZona(i, input) {
     fotosGuardando[i] = true;
     inspeccionModificada = true;
     actualizarVistaFoto(i);
-    const meta = await guardarFotoEnDispositivo(i, dataUrl);
+    const meta = esCamara ? await guardarFotoEnDispositivo(i, dataUrl) : { tipo: 'galeria' };
     if (versionesFoto[i] !== version) return;
     fotosMeta[i] = meta;
     delete fotosGuardando[i];
@@ -789,15 +789,18 @@ async function cargarFotoZona(i, input) {
 function actualizarVistaFoto(i) {
   const tiene = !!fotos[i];
   const guardando = !!fotosGuardando[i];
+  const soloSesion = tiene && fotosMeta[i] && fotosMeta[i].tipo === 'galeria';
   $('foto_' + i).src = tiene ? fotos[i] : '';
   $('foto_' + i).classList.toggle('hidden', !tiene);
   $('placeholder_' + i).classList.toggle('hidden', tiene);
   $('btnQuitar_' + i).classList.toggle('hidden', !tiene);
   const est = $('estadoFoto_' + i);
-  est.textContent = guardando ? 'Guardando…' : tiene ? 'Guardada' : 'Pendiente';
+  est.textContent = guardando ? 'Guardando…' : soloSesion ? 'Solo sesión' : tiene ? 'Guardada' : 'Pendiente';
   est.className = guardando
     ? 'shrink-0 text-[8px] font-bold text-sky-600'
-    : tiene ? 'shrink-0 text-[8px] font-bold text-emerald-600' : 'shrink-0 text-[8px] font-bold text-slate-400';
+    : soloSesion
+      ? 'shrink-0 text-[8px] font-bold text-amber-600'
+      : tiene ? 'shrink-0 text-[8px] font-bold text-emerald-600' : 'shrink-0 text-[8px] font-bold text-slate-400';
 }
 
 function quitarFoto(i) {
@@ -1077,11 +1080,15 @@ async function guardarBorrador() {
   }
   if (!idInspeccion) idInspeccion = crearIdInspeccion();
   const datos = recopilarDatos();
+  const fotosPersistentes = {};
+  Object.keys(fotosMeta).forEach(i => {
+    if (fotosMeta[i].tipo !== 'galeria') fotosPersistentes[i] = fotosMeta[i];
+  });
   const borrador = {
     id: idInspeccion,
     pasoActual,
     actualizado: new Date().toISOString(),
-    datos: Object.assign({}, datos, { fotos: Object.assign({}, fotosMeta) })
+    datos: Object.assign({}, datos, { fotos: Object.assign({}, fotosPersistentes) })
   };
   delete borrador.datos.fotosMeta;
   const version = versionBorrador;
