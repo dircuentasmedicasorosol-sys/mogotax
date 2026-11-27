@@ -311,7 +311,7 @@
         <h2 class="text-[13px] font-extrabold">Firma de quien inspecciona</h2>
         <div class="mt-2 grid grid-cols-2 gap-2">
           <input id="sig_ins_nombre" type="text" placeholder="Nombre completo" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
-          <input id="sig_ins_cargo" type="text" placeholder="Cargo / cédula" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          <input id="sig_ins_cargo" type="text" placeholder="Cargo" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
         </div>
         <div class="mt-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-1">
           <canvas id="canvasInspector" class="sig-canvas"></canvas>
@@ -323,7 +323,7 @@
         <h2 class="text-[13px] font-extrabold">Firma de quien recibe la inspección</h2>
         <div class="mt-2 grid grid-cols-2 gap-2">
           <input id="sig_rec_nombre" type="text" placeholder="Nombre completo" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
-          <input id="sig_rec_cargo" type="text" placeholder="Cargo / cédula" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
+          <input id="sig_rec_cargo" type="text" placeholder="Cargo" class="rounded-xl border border-slate-300 px-3 py-2 text-[12px] outline-none focus:border-sky-500">
         </div>
         <div class="mt-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-1">
           <canvas id="canvasRecibe" class="sig-canvas"></canvas>
@@ -1725,15 +1725,15 @@ const construirPDF = (datos) => {
     encabezado(3);
 
     banda(84, 11, '3. REGISTRO FOTOGRÁFICO');
-    const fy = 95, fh = 76.25, cw = W / 2;
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 2; c++) {
-        const idx = r * 2 + c;
-        const x = X + c * cw;
+    const fy = 95, fh = 153, columnas = 4, anchoFoto = W / columnas;
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < columnas; c++) {
+        const idx = r * columnas + c;
+        const x = X + c * anchoFoto;
         const y = fy + r * fh;
-        caja(x, y, cw, fh, null);
-        txt(ZONAS[idx].titulo, x + cw / 2, y + 7.4, { bold: true, size: 5.6, align: 'center' });
-        if (datos.fotos[idx]) dibujarImagen(datos.fotos[idx], x + 3, y + 13, cw - 6, fh - 16);
+        caja(x, y, anchoFoto, fh, null);
+        txt(ZONAS[idx].titulo, x + anchoFoto / 2, y + 7.4, { bold: true, size: 5.6, align: 'center' });
+        if (datos.fotos[idx]) dibujarImagen(datos.fotos[idx], x + 3, y + 13, anchoFoto - 6, fh - 16);
       }
     }
 
@@ -1775,6 +1775,7 @@ const construirPDF = (datos) => {
     txt('NO', ax, y + 4.6, { size: 6.1 });
 
     // Firmas: etiqueta y valor lado a lado, como en el formato original.
+    const cw = W / 2;
     const SY = 630, H1 = 17, H2 = 17, H3 = 768 - SY - H1 - H2;
     caja(X, SY, W, H1 + H2 + H3, null);
     doc.line(X, SY + H1, R, SY + H1);
@@ -1789,7 +1790,7 @@ const construirPDF = (datos) => {
     bloques.forEach(b => {
       [0, H1].forEach((dy, k) => {
         doc.line(b.x + LW, SY + dy, b.x + LW, SY + dy + H1);
-        txt(k === 0 ? 'NOMBRE COMPLETO' : 'CARGO / CÉDULA', b.x + LW / 2, SY + dy + H1 / 2 + 1.9, { bold: true, size: 5.4, color: [0, 0, 0], align: 'center' });
+        txt(k === 0 ? 'NOMBRE COMPLETO' : 'CARGO', b.x + LW / 2, SY + dy + H1 / 2 + 1.9, { bold: true, size: 5.4, color: [0, 0, 0], align: 'center' });
         valorAjustado(k === 0 ? b.d.nombre : b.d.cargo, cw - LW - 8, b.x + LW + (cw - LW) / 2, SY + dy, H1, 7.6, false, 'center');
       });
 
