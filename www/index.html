@@ -1725,14 +1725,16 @@ const construirPDF = (datos) => {
     encabezado(3);
 
     banda(84, 11, '3. REGISTRO FOTOGRÁFICO');
-    const fy = 95, fh = 153, columnas = 4, anchoFoto = W / columnas;
-    for (let r = 0; r < 2; r++) {
+    const fy = 95, fh = 153, columnas = 4, filas = 2, anchoFoto = W / columnas;
+    for (let r = 0; r < filas; r++) {
       for (let c = 0; c < columnas; c++) {
         const idx = r * columnas + c;
         const x = X + c * anchoFoto;
         const y = fy + r * fh;
-        caja(x, y, anchoFoto, fh, null);
+        const altoTitulo = 11;
+        caja(x, y, anchoFoto, altoTitulo, null);
         txt(ZONAS[idx].titulo, x + anchoFoto / 2, y + 7.4, { bold: true, size: 5.6, align: 'center' });
+        caja(x, y + altoTitulo, anchoFoto, fh - altoTitulo, null);
         if (datos.fotos[idx]) dibujarImagen(datos.fotos[idx], x + 3, y + 13, anchoFoto - 6, fh - 16);
       }
     }
